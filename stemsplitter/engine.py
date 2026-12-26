@@ -188,7 +188,7 @@ class Result:
     stems: dict[str, Path] = field(default_factory=dict)
     full_stems: set[str] = field(default_factory=set)   # names in `stems` that were split further
     sample_rate: int = 0
-    residual_db: float = float("nan")  # how far the sum of stems is from the original
+    residual_db: float = float("nan")   # level of (mix - sum of stems) relative to mix, dB
     clipped: list[str] = field(default_factory=list)   # stems clipped by the chosen format
 
 
