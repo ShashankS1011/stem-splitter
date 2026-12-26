@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import soundfile as sf
-from PySide6.QtCore import QObject, QSettings, Qt, QThread, QTimer, QUrl, Signal
+from PySide6.QtCore import QByteArray, QObject, QSettings, Qt, QThread, QTimer, QUrl, Signal
 from PySide6.QtGui import QAction, QColor, QDesktopServices, QFont, QFontMetrics, QIcon, QKeySequence, QPainter
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel,
@@ -528,6 +528,10 @@ class MainWindow(QMainWindow):
     # -- settings -------------------------------------------------------------------
     def _restore_settings(self):
         s = self.settings
+        geometry = s.value("window_geometry")
+        if isinstance(geometry, QByteArray):
+            # Qt also moves windows from disconnected screens back into view.
+            self.restoreGeometry(geometry)
         self._restore_combo(self.preset_cb, "preset", data=True)
         self._restore_combo(self.vocal_cb, "vocal_model", data=True)
         self._restore_combo(self.quality_cb, "quality")
@@ -558,6 +562,7 @@ class MainWindow(QMainWindow):
 
     def _save_settings(self):
         s = self.settings
+        s.setValue("window_geometry", self.saveGeometry())
         s.setValue("preset", self.preset_cb.currentData())
         s.setValue("vocal_model", self.vocal_cb.currentData())
         s.setValue("quality", self.quality_cb.currentText())
@@ -1096,9 +1101,17 @@ class MainWindow(QMainWindow):
         d = QFileDialog.getExistingDirectory(self, "Copy all stems to", str(self.out_dir))
         if not d:
             return
+        copies = [(p, Path(d) / p.name) for p in s.result.stems.values()]
+        conflicts = sum(dest.exists() for _, dest in copies)
+        if conflicts:
+            noun = "file" if conflicts == 1 else "files"
+            if QMessageBox.question(
+                    self, "Copy all stems", f"Replace {conflicts} existing {noun} in this folder?",
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+                return
         try:
-            for p in s.result.stems.values():
-                shutil.copy2(p, Path(d) / p.name)
+            for source, dest in copies:
+                shutil.copy2(source, dest)
         except (OSError, shutil.SameFileError) as e:
             QMessageBox.critical(self, "The stems weren't exported", str(e))
             return
@@ -1135,10 +1148,25 @@ class MainWindow(QMainWindow):
 
     def dropEvent(self, e):
         self._dragging(False)
-        self.add_files(audio_paths(e.mimeData()))
+        paths, skipped = audio_paths(e.mimeData())
+        if not paths:
+            self.notify("No audio files found")
+        else:
+            before = len(self.songs)
+            self.add_files(paths)
+            added = len(self.songs) - before
+            skipped += len(paths) - added
+            self.notify(f"{added} added, {skipped} skipped" if skipped else "")
         e.acceptProposedAction()
 
     def closeEvent(self, e):
+        if self.worker and QMessageBox.question(
+                self, "Stop splitting and quit?",
+                "Closing the window stops the current split and cancels queued songs. Quit anyway?",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No) != QMessageBox.Yes:
+            e.ignore()
+            return
+        # The worker may have finished while the question was open.
         if self.worker:
             self._cancelled = True
             self.worker.stop()

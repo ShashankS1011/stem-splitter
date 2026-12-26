@@ -727,13 +727,18 @@ class Engine:
 
 def main(argv=None):
     import argparse
+    from . import __version__
+
     ap = argparse.ArgumentParser(description="Split a song into stems")
     ap.add_argument("inputs", nargs="+", type=Path)
+    ap.add_argument("--version", action="version", version=__version__)
     ap.add_argument("-o", "--output", type=Path, default=None)
     ap.add_argument("-p", "--preset", choices=list(PRESETS), default="max6")
     ap.add_argument("-q", "--quality", choices=list(QUALITY), default="High")
     ap.add_argument("-f", "--format", choices=list(OUTPUT_FORMATS), default="WAV 32-bit float")
-    ap.add_argument("--vocal-model", default=DEFAULT_VOCAL_MODEL)
+    models = "; ".join(f"{name} ({description})" for name, description in VOCAL_MODELS.items())
+    ap.add_argument("--vocal-model", default=DEFAULT_VOCAL_MODEL,
+                    help=f"Model filename (default: %(default)s). Known models: {models}")
     ap.add_argument("--residual", choices=["none", "file", "other"], default="none")
     ap.add_argument("--split-vocals", action="store_true", help="lead / backing vocals")
     ap.add_argument("--dereverb", action="store_true", help="dry + reverb vocal stems")

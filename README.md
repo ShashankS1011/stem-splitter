@@ -65,9 +65,9 @@ The first start installs everything automatically: Python if it's missing, then 
 
 ## Features
 
-- Drag songs (WAV, FLAC, MP3, M4A, AIFF, OGG…) or whole folders into a queue.
+- Drag songs (WAV, FLAC, MP3, M4A, AIFF, OGG…) or whole folders into a queue. The status bar reports skipped items and drops without audio.
 - **Listen to all stems together**, in sync on a timeline: mute, solo, a level fader and a meter per track, zoom, loop, and the original song to compare with.
-- **Drag a track's name straight into your DAW**, or right-click it for **Save as…** (WAV 32f / WAV 24 / FLAC 24).
+- **Drag a track's name straight into your DAW**, or right-click it for **Save as…** (WAV 32f / WAV 24 / FLAC 24). Copying all stems asks once before replacing any files.
 - Batch processing in the background with live progress, and settings remembered between sessions.
 - Command-line mode for scripting.
 
@@ -102,6 +102,8 @@ With everything on you get up to 13 stems. **Also keep the full stems** writes t
 
 ## Speed and settings
 
+The window remembers its size, position and maximized state between sessions.
+
 Speed depends mostly on the GPU, and especially on its **graphics memory (VRAM)**. When a model doesn't fit, Windows spills it into system RAM, which is many times slower. On a Mac the GPU shares the Mac's memory, so close other big apps if you have 8 or 16 GB.
 
 | Setting | Options | Effect |
@@ -110,6 +112,8 @@ Speed depends mostly on the GPU, and especially on its **graphics memory (VRAM)*
 | **Quality** | Fast / Standard / High / Extreme | Overlap between processing windows: 2 / 4 / 8 / 16. Each step doubles the time. |
 | **Mode** | *6 stems, maximum* or *6 stems, faster* | *Faster* skips the separate vocal pass. |
 | **Extra splits** | on / off | Each one adds a pass. |
+
+Closing the window during a batch asks for confirmation. Choose **No** to keep the current split and queued songs running.
 
 Reference: an **RTX A1000 Laptop GPU (4 GB)** with an i7-13700H and 16 GB RAM processed a 4:35 song in *Maximum quality*, *Standard*, FP32, with all three extra splits, in about **24 minutes** (vocals 8:44, 6 stems 4:47, lead/backing 5:36, de-reverb 3:49, drum kit 1:12). On cards with 4–6 GB, use FP16. Measured numbers from other GPUs and Macs are welcome in a [speed report](https://github.com/hmcelik/stem-splitter/issues/new?template=speed_report.yml).
 
